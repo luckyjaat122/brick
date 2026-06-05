@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>BrickMaster Pro — Cement & Brick Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#FAFAF9;--surface:#FFFFFF;--surface2:#F5F4F2;--surface3:#EDECE9;
+--border:#E8E7E4;--border2:#D8D7D3;
+--text:#1A1916;--text2:#6B6A66;--text3:#9B9A96;
+--accent:#1A1916;--accent2:#3D3D38;
+--success:#2D7A4F;--success-bg:#EBF5EF;
+--warning:#A05C00;--warning-bg:#FFF4E5;
+--danger:#B02A2A;--danger-bg:#FCEAEA;
+--info:#1A4A8A;--info-bg:#EBF0FA;
+--radius:12px;--radius-sm:8px;--radius-xs:6px;
+--shadow:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+--shadow-md:0 4px 12px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.04);
+--font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+/* LAYOUT */
+.app{display:flex;flex-direction:column;min-height:100vh;max-width:430px;margin:0 auto;background:var(--bg);position:relative}
+/* TOP BAR */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;gap:12px}
+.topbar-logo{font-size:16px;font-weight:600;letter-spacing:-0.3px;white-space:nowrap}
+.topbar-logo span{color:var(--text3);font-weight:400}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{width:36px;height:36px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2);font-size:18px;transition:all 0.15s;flex-shrink:0}
+.icon-btn:hover{background:var(--surface2);border-color:var(--border2)}
+.icon-btn:active{transform:scale(0.95)}
+/* BOTTOM NAV */
+.bottomnav{background:var(--surface);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(6,1fr);position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nav-item{display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;cursor:pointer;gap:3px;transition:all 0.15s;border:none;background:none;color:var(--text3);font-family:var(--font)}
+.nav-item.active{color:var(--text)}
+.nav-item svg,.nav-item i{font-size:20px}
+.nav-label{font-size:9px;font-weight:500;letter-spacing:0.2px;text-transform:uppercase}
+/* MAIN CONTENT */
+.main{flex:1;padding:16px;padding-bottom:80px;overflow-y:auto}
+/* PAGES */
+.page{display:none;animation:fadeUp 0.25s ease}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+/* SECTION HEADERS */
+.section-header{margin-bottom:14px}
+.section-title{font-size:20px;font-weight:600;letter-spacing:-0.4px;margin-bottom:2px}
+.section-sub{font-size:13px;color:var(--text3)}
+/* SEARCH */
+.search-wrap{position:relative;margin-bottom:16px}
+.search-wrap input{width:100%;padding:10px 14px 10px 38px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);font-family:var(--font);font-size:14px;color:var(--text);outline:none;transition:border 0.15s}
+.search-wrap input:focus{border-color:var(--border2)}
+.search-wrap .si{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:16px;pointer-events:none}
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;transition:all 0.15s}
+.card:active{transform:scale(0.99);background:var(--surface2)}
+.card-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card-title{font-size:15px;font-weight:500;letter-spacing:-0.2px}
+.card-sub{font-size:12px;color:var(--text3);margin-top:2px}
+/* STAT GRID */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.stat-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;color:var(--text3);margin-bottom:6px}
+.stat-value{font-size:24px;font-weight:600;letter-spacing:-0.8px;line-height:1}
+.stat-change{font-size:11px;color:var(--text3);margin-top:4px}
+.stat-change.up{color:var(--success)}
+.stat-change.down{color:var(--danger)}
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;padding:3px 8px;border-radius:20px;white-space:nowrap}
+.badge-success{background:var(--success-bg);color:var(--success)}
+.badge-warning{background:var(--warning-bg);color:var(--warning)}
+.badge-danger{background:var(--danger-bg);color:var(--danger)}
+.badge-info{background:var(--info-bg);color:var(--info)}
+.badge-gray{background:var(--surface2);color:var(--text2)}
+.badge-dark{background:var(--text);color:var(--surface)}
+/* PILLS for status */
+.pill{display:inline-block;font-size:10px;font-weight:600;letter-spacing:0.3px;padding:3px 9px;border-radius:20px}
+/* AVATAR */
+.avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;letter-spacing:0.5px}
+.avatar-lg{width:48px;height:48px;font-size:14px}
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:12px 0}
+/* PROGRESS BAR */
+.progress{height:4px;background:var(--surface3);border-radius:4px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;background:var(--text);border-radius:4px;transition:width 0.4s ease}
+.progress-fill.green{background:var(--success)}
+.progress-fill.amber{background:#D97706}
+.progress-fill.red{background:var(--danger)}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);font-family:var(--font);font-size:14px;font-weight:500;color:var(--text);cursor:pointer;transition:all 0.15s;white-space:nowrap}
+.btn:hover{background:var(--surface2)}
+.btn:active{transform:scale(0.97)}
+.btn-primary{background:var(--text);color:var(--surface);border-color:var(--text)}
+.btn-primary:hover{background:var(--accent2);border-color:var(--accent2)}
+.btn-sm{padding:7px 12px;font-size:13px}
+.btn-danger{background:var(--danger-bg);color:var(--danger);border-color:var(--danger-bg)}
+/* FAB */
+.fab{position:fixed;bottom:72px;right:calc(50% - 215px + 16px);width:52px;height:52px;border-radius:50%;background:var(--text);color:var(--surface);display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;box-shadow:var(--shadow-md);z-index:90;transition:all 0.2s;border:none;font-family:var(--font)}
+.fab:hover{transform:scale(1.06)}
+.fab:active{transform:scale(0.94)}
+/* FORM */
+.form-group{margin-bottom:14px}
+.form-label{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:6px;display:block;text-transform:uppercase;letter-spacing:0.4px}
+.form-input{width:100%;padding:11px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);font-family:var(--font);font-size:14px;color:var(--text);outline:none;transition:border 0.15s}
+.form-input:focus{border-color:var(--border2)}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%236B6A66' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;cursor:pointer}
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity 0.25s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;padding:20px 18px;padding-bottom:calc(20px + env(safe-area-inset-bottom));width:100%;max-width:430px;max-height:90vh;overflow-y:auto;transform:translateY(100%);transition:transform 0.3s cubic-bezier(0.32,0.72,0,1)}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:4px;margin:0 auto 20px;cursor:grab}
+.modal-title{font-size:17px;font-weight:600;letter-spacing:-0.3px;margin-bottom:16px}
+/* ATTENDANCE DOT */
+.att-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.att-present{background:var(--success)}
+.att-absent{background:var(--danger)}
+.att-late{background:#D97706}
+/* TIMELINE */
+.timeline{padding-left:20px;border-left:2px solid var(--border);margin-left:8px}
+.timeline-item{position:relative;padding-bottom:16px;padding-left:16px}
+.timeline-item::before{content:'';position:absolute;left:-25px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--border2);border:2px solid var(--surface)}
+.timeline-item.done::before{background:var(--text)}
+/* CHART BAR */
+.chart-bars{display:flex;align-items:flex-end;gap:6px;height:80px;margin-top:8px}
+.bar-wrap{display:flex;flex-direction:column;align-items:center;flex:1;gap:4px}
+.bar{background:var(--surface3);border-radius:3px 3px 0 0;width:100%;transition:height 0.6s ease}
+.bar.active{background:var(--text)}
+.bar-label{font-size:9px;color:var(--text3);font-weight:500}
+/* UPLOAD AREA */
+.upload-area{border:1.5px dashed var(--border2);border-radius:var(--radius);padding:24px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--surface2)}
+.upload-area:hover{border-color:var(--text2);background:var(--surface)}
+.upload-area.dragover{border-color:var(--text);background:var(--surface3)}
+/* CHIP */
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chip{padding:6px 12px;border-radius:20px;border:1px solid var(--border);font-size:13px;cursor:pointer;transition:all 0.15s;background:var(--surface);white-space:nowrap;font-family:var(--font);color:var(--text2)}
+.chip.active{background:var(--text);color:var(--surface);border-color:var(--text)}
+/* EXPENSE ROW */
+.expense-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.expense-icon{width:36px;height:36px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+/* TAG */
+.tag{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;letter-spacing:0.3px;text-transform:uppercase}
+/* TASK KANBAN */
+.task-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:8px}
+.task-meta{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:8px}
+/* STATUS WORKFLOW */
+.workflow{display:flex;align-items:center;gap:0;margin:12px 0;overflow-x:auto;padding-bottom:4px}
+.wf-step{display:flex;align-items:center;gap:0;flex-shrink:0}
+.wf-node{font-size:10px;font-weight:600;padding:5px 10px;background:var(--surface2);border:1px solid var(--border);letter-spacing:0.3px;white-space:nowrap;text-transform:uppercase}
+.wf-node.done{background:var(--text);color:var(--surface);border-color:var(--text)}
+.wf-node.active{background:var(--surface);border-color:var(--border2);border-width:2px;color:var(--text)}
+.wf-arrow{font-size:12px;color:var(--text3);padding:0 2px;flex-shrink:0}
+/* BILL CARD */
+.bill-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:10px}
+.bill-img{width:100%;height:120px;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:40px}
+.bill-body{padding:12px 14px}
+/* DAILY LOG */
+.log-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px}
+.log-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.log-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.log-stat{background:var(--surface2);border-radius:var(--radius-sm);padding:8px 10px;text-align:center}
+.log-stat-val{font-size:15px;font-weight:600;letter-spacing:-0.3px}
+.log-stat-lbl{font-size:10px;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:0.3px;margin-top:2px}
+/* ALERTS */
+.alert{border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px;font-size:13px;display:flex;align-items:flex-start;gap:10px}
+.alert-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.alert-warning{background:var(--warning-bg);color:var(--warning)}
+.alert-success{background:var(--success-bg);color:var(--success)}
+.alert-danger{background:var(--danger-bg);color:var(--danger)}
+/* TODAY BANNER */
+.today-banner{background:var(--text);color:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.today-date{font-size:12px;opacity:0.5;margin-bottom:4px;font-weight:500;letter-spacing:0.5px;text-transform:uppercase}
+.today-greeting{font-size:18px;font-weight:600;letter-spacing:-0.3px;margin-bottom:12px}
+.today-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+.today-stat{text-align:center}
+.today-stat-val{font-size:20px;font-weight:700;letter-spacing:-0.5px}
+.today-stat-lbl{font-size:10px;opacity:0.5;margin-top:2px;text-transform:uppercase;letter-spacing:0.4px}
+/* WEATHER / SITE WIDGET */
+.site-widget{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px}
+/* SCROLLABLE CHIP ROW */
+.chip-row{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chip-row::-webkit-scrollbar{display:none}
+/* EMPTY STATE */
+.empty{text-align:center;padding:40px 20px;color:var(--text3)}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:0.3}
+.empty-text{font-size:14px}
+/* NOTIFICATION DOT */
+.notif-dot{width:8px;height:8px;background:#EF4444;border-radius:50%;position:absolute;top:7px;right:7px;border:2px solid var(--surface)}
+/* SCROLL AREA */
+::-webkit-scrollbar{width:0;height:0}
+/* ANIMATE IN */
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.slide-up{animation:slideUp 0.3s ease both}
+.d1{animation-delay:0.05s}.d2{animation-delay:0.1s}.d3{animation-delay:0.15s}.d4{animation-delay:0.2s}.d5{animation-delay:0.25s}
+/* GRID 3 */
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+/* DETAIL PAGE HEADER */
+.detail-header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.back-btn{width:36px;height:36px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;flex-shrink:0;color:var(--text);transition:all 0.15s}
+.back-btn:hover{background:var(--surface2)}
+/* OCR Preview */
+.ocr-preview{background:var(--surface2);border-radius:var(--radius-sm);padding:14px;font-family:var(--mono);font-size:12px;line-height:1.7;color:var(--text2);border:1px solid var(--border);white-space:pre-wrap;margin-top:12px}
+/* INPUT FILE HIDDEN */
+.file-input{display:none}
+/* RESPONSIVE CHECK */
+@media(max-width:380px){.stat-value{font-size:20px}.today-stat-val{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-logo">BrickMaster <span>Pro</span></div>
+  <div class="topbar-actions" style="display:flex;align-items:center;gap:8px">
+    <div style="position:relative">
+      <div class="icon-btn" onclick="openNotifications()">🔔
+        <div class="notif-dot"></div>
+      </div>
+    </div>
+    <div class="icon-btn" style="font-size:14px;font-weight:600;width:36px;height:36px;background:var(--text);color:var(--surface);border-color:var(--text)">RS</div>
+  </div>
+</div>
+
+<!-- PAGES -->
+<div class="main">
+
+<!-- ===== PAGE: DASHBOARD ===== -->
+<div class="page active" id="page-dashboard">
+  <div class="today-banner slide-up">
+    <div class="today-date" id="today-date-display">Loading...</div>
+    <div class="today-greeting">Good Morning, Ramesh Ji 🏗️</div>
+    <div style="font-size:13px;opacity:0.6">Site: Jaipur Sector-7 | 42°C Clear</div>
+    <div class="today-stats">
+      <div class="today-stat"><div class="today-stat-val" id="dash-bricks">24,500</div><div class="today-stat-lbl">Bricks Today</div></div>
+      <div class="today-stat"><div class="today-stat-val" id="dash-present">18</div><div class="today-stat-lbl">Present</div></div>
+      <div class="today-stat"><div class="today-stat-val" id="dash-spend">₹8.2K</div><div class="today-stat-lbl">Spent Today</div></div>
+    </div>
+  </div>
+
+  <div class="stat-grid slide-up d1">
+    <div class="stat-card"><div class="stat-label">This Month</div><div class="stat-value">6.1L</div><div class="stat-change up">↑ Bricks Produced</div></div>
+    <div class="stat-card"><div class="stat-label">Revenue</div><div class="stat-value">₹4.8L</div><div class="stat-change up">↑ 12% vs last mo</div></div>
+    <div class="stat-card"><div class="stat-label">Cement Used</div><div class="stat-value">312</div><div class="stat-change">bags this month</div></div>
+    <div class="stat-card"><div class="stat-label">Expenses</div><div class="stat-value">₹2.1L</div><div class="stat-change down">↑ 8% vs last mo</div></div>
+  </div>
+
+  <!-- Weekly Production Chart -->
+  <div class="card slide-up d2" style="margin-bottom:10px">
+    <div class="card-row" style="margin-bottom:4px"><div class="card-title">Weekly Production</div><span class="badge badge-dark">This Week</span></div>
+    <div class="card-sub">Bricks manufactured (in thousands)</div>
+    <div class="chart-bars">
+      <div class="bar-wrap"><div class="bar" style="height:60%"></div><div class="bar-label">Mon</div></div>
+      <div class="bar-wrap"><div class="bar" style="height:75%"></div><div class="bar-label">Tue</div></div>
+      <div class="bar-wrap"><div class="bar" style="height:55%"></div><div class="bar-label">Wed</div></div>
+      <div class="bar-wrap"><div class="bar" style="height:90%"></div><div class="bar-label">Thu</div></div>
+      <div class="bar-wrap"><div class="bar active" style="height:100%"></div><div class="bar-label">Fri</div></div>
+      <div class="bar-wrap"><div class="bar" style="height:40%"></div><div class="bar-label">Sat</div></div>
+      <div class="bar-wrap"><div class="bar" style="height:20%"></div><div class="bar-label">Sun</div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--text3)">
+      <span>Target: 25,000/day</span><span>Avg: 19,800/day</span>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div class="alert alert-warning slide-up d3"><div class="alert-icon">⚠️</div><div><div style="font-weight:600;margin-bottom:2px">Low Cement Stock</div>Only 18 bags remaining. Reorder recommended.</div></div>
+  <div class="alert alert-danger slide-up d3"><div class="alert-icon">🕐</div><div><div style="font-weight:600;margin-bottom:2px">3 Late Arrivals Today</div>Suresh, Mohan, Deepak arrived after 8:30 AM</div></div>
+
+  <!-- Quick Actions -->
+  <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;margin-top:4px">Quick Actions</div>
+  <div class="grid3 slide-up d4">
+    <div class="card" style="padding:12px;text-align:center;cursor:pointer;margin-bottom:0" onclick="openAddProductionModal()">
+      <div style="font-size:22px;margin-bottom:6px">🧱</div>
+      <div style="font-size:11px;font-weight:600;line-height:1.3">Log Production</div>
+    </div>
+    <div class="card" style="padding:12px;text-align:center;cursor:pointer;margin-bottom:0" onclick="switchPage('attendance')">
+      <div style="font-size:22px;margin-bottom:6px">✅</div>
+      <div style="font-size:11px;font-weight:600;line-height:1.3">Mark Attendance</div>
+    </div>
+    <div class="card" style="padding:12px;text-align:center;cursor:pointer;margin-bottom:0" onclick="openBillUploadModal()">
+      <div style="font-size:22px;margin-bottom:6px">📄</div>
+      <div style="font-size:11px;font-weight:600;line-height:1.3">Upload Bill</div>
+    </div>
+  </div>
+  <div class="grid3 slide-up d5">
+    <div class="card" style="padding:12px;text-align:center;cursor:pointer;margin-bottom:0" onclick="switchPage('expenses')">
+      <div style="font-size:22px;margin-bottom:6px">💸</div>
+      <div style="font-size:11px;font-weight:600;line-height:1.3">Add Expense</div>
+    </div>
+    <div class="card" style="padding:12px;text-align:center;cursor:pointer;margin-bottom:0" onclick="switchPage('tasks')">
+      <div style="font-size:22px;margin-bottom:6px">📋</div>
+      <div style="font-size:11px;font-weight:600;line-height:1.3">Assign Task</div>
+    </div>
+    <div class="card" style="padding:12px;text-align:center;cursor:pointer;margin-bottom:0" onclick="switchPage('inventory')">
+      <div style="font-size:22px;margin-bottom:6px">📦</div>
+      <div style="font-size:11px;font-weight:600;line-height:1.3">Inventory</div>
+    </div>
+  </div>
+
+  <!-- Today's Production Log -->
+  <div style="font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 10px">Today's Log</div>
+  <div id="dash-log-list"></div>
+
+  <!-- Site Status -->
+  <div class="site-widget">
+    <div class="card-row" style="margin-bottom:8px"><div style="font-size:13px;font-weight:600">Site Status</div><span class="badge badge-success">● Active</span></div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.8">
+      📍 Jaipur, Sector-7, Industrial Area<br>
+      🕗 Shift: 7:00 AM – 6:00 PM<br>
+      🌡️ Temp: 42°C — Hydration Alert Sent<br>
+      🔋 Power: Grid (Backup On)
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE: PRODUCTION ===== -->
+<div class="page" id="page-production">
+  <div class="section-header">
+    <div class="section-title">Production</div>
+    <div class="section-sub">Daily brick manufacturing logs</div>
+  </div>
+
+  <div class="stat-grid" style="margin-bottom:12px">
+    <div class="stat-card"><div class="stat-label">Today</div><div class="stat-value">24,500</div><div class="stat-change up">↑ 2,000 vs yesterday</div></div>
+    <div class="stat-card"><div class="stat-label">This Month</div><div class="stat-value">6.1L</div><div class="stat-change">bricks total</div></div>
+  </div>
+
+  <div class="chip-row">
+    <button class="chip active" onclick="filterProd(this,'all')">All Days</button>
+    <button class="chip" onclick="filterProd(this,'thisweek')">This Week</button>
+    <button class="chip" onclick="filterProd(this,'june')">June</button>
+    <button class="chip" onclick="filterProd(this,'may')">May</button>
+  </div>
+
+  <div class="search-wrap">
+    <span class="si">🔍</span>
+    <input type="text" placeholder="Search by date, batch, worker..." oninput="searchProduction(this.value)">
+  </div>
+
+  <div id="prod-list"></div>
+</div>
+
+<!-- ===== PAGE: ATTENDANCE ===== -->
+<div class="page" id="page-attendance">
+  <div class="section-header">
+    <div class="section-title">Attendance</div>
+    <div class="section-sub" id="att-date-sub">Today</div>
+  </div>
+
+  <div class="stat-grid" style="margin-bottom:12px">
+    <div class="stat-card"><div class="stat-label">Present</div><div class="stat-value" style="color:var(--success)" id="att-present-count">18</div><div class="stat-change">out of 22</div></div>
+    <div class="stat-card"><div class="stat-label">Absent</div><div class="stat-value" style="color:var(--danger)" id="att-absent-count">4</div><div class="stat-change down">Alerts sent</div></div>
+  </div>
+
+  <div class="chip-row" style="margin-bottom:12px">
+    <button class="chip active" onclick="filterAtt(this,'all')">All</button>
+    <button class="chip" onclick="filterAtt(this,'present')">Present</button>
+    <button class="chip" onclick="filterAtt(this,'absent')">Absent</button>
+    <button class="chip" onclick="filterAtt(this,'late')">Late</button>
+    <button class="chip" onclick="filterAtt(this,'halfday')">Half Day</button>
+  </div>
+
+  <div class="search-wrap">
+    <span class="si">🔍</span>
+    <input type="text" placeholder="Search employee..." oninput="searchAttendance(this.value)" id="att-search">
+  </div>
+
+  <!-- Late detection alert -->
+  <div class="alert alert-warning" style="margin-bottom:12px">
+    <div class="alert-icon">⚠️</div>
+    <div><div style="font-weight:600">Late Detection System Active</div>3 late arrivals, 1 early exit flagged today</div>
+  </div>
+
+  <div id="att-list"></div>
+</div>
+
+<!-- ===== PAGE: EMPLOYEES ===== -->
+<div class="page" id="page-employees">
+  <div id="emp-list-view">
+    <div class="section-header">
+      <div class="section-title">Employees</div>
+      <div class="section-sub">22 total • 3 departments</div>
+    </div>
+
+    <div class="chip-row" style="margin-bottom:12px">
+      <button class="chip active" onclick="filterEmp(this,'all')">All</button>
+      <button class="chip" onclick="filterEmp(this,'production')">Production</button>
+      <button class="chip" onclick="filterEmp(this,'supervisor')">Supervisor</button>
+      <button class="chip" onclick="filterEmp(this,'logistics')">Logistics</button>
+    </div>
+
+    <div class="search-wrap">
+      <span class="si">🔍</span>
+      <input type="text" placeholder="Search by name, role, ID..." oninput="searchEmployees(this.value)">
+    </div>
+
+    <div id="emp-list"></div>
+  </div>
+
+  <!-- Employee Detail -->
+  <div id="emp-detail-view" style="display:none"></div>
+</div>
+
+<!-- ===== PAGE: EXPENSES ===== -->
+<div class="page" id="page-expenses">
+  <div class="section-header">
+    <div class="section-title">Expenses</div>
+    <div class="section-sub">Track all site spending</div>
+  </div>
+
+  <div class="stat-grid" style="margin-bottom:12px">
+    <div class="stat-card"><div class="stat-label">This Month</div><div class="stat-value">₹2.1L</div><div class="stat-change down">↑ 8% vs May</div></div>
+    <div class="stat-card"><div class="stat-label">Today</div><div class="stat-value">₹8,200</div><div class="stat-change">3 entries</div></div>
+  </div>
+
+  <div class="chip-row" style="margin-bottom:12px">
+    <button class="chip active" onclick="filterExp(this,'all')">All</button>
+    <button class="chip" onclick="filterExp(this,'cement')">Cement</button>
+    <button class="chip" onclick="filterExp(this,'labor')">Labor</button>
+    <button class="chip" onclick="filterExp(this,'machine')">Machinery</button>
+    <button class="chip" onclick="filterExp(this,'misc')">Misc</button>
+  </div>
+
+  <div class="search-wrap">
+    <span class="si">🔍</span>
+    <input type="text" placeholder="Search expenses..." oninput="searchExpenses(this.value)">
+  </div>
+
+  <div id="exp-list"></div>
+</div>
+
+<!-- ===== PAGE: TASKS ===== -->
+<div class="page" id="page-tasks">
+  <div class="section-header">
+    <div class="section-title">Tasks</div>
+    <div class="section-sub">Assign and track work orders</div>
+  </div>
+
+  <div class="chip-row" style="margin-bottom:12px">
+    <button class="chip active" onclick="filterTask(this,'all')">All</button>
+    <button class="chip" onclick="filterTask(this,'pending')">Pending</button>
+    <button class="chip" onclick="filterTask(this,'inprogress')">In Progress</button>
+    <button class="chip" onclick="filterTask(this,'done')">Completed</button>
+    <button class="chip" onclick="filterTask(this,'overdue')">Overdue</button>
+  </div>
+
+  <div class="search-wrap">
+    <span class="si">🔍</span>
+    <input type="text" placeholder="Search tasks, employee..." oninput="searchTasks(this.value)">
+  </div>
+
+  <div id="task-list"></div>
+</div>
+
+<!-- ===== PAGE: BILLS & DOCS ===== -->
+<div class="page" id="page-bills">
+  <div class="section-header">
+    <div class="section-title">Bills & Docs</div>
+    <div class="section-sub">Auto-scanned digital records</div>
+  </div>
+
+  <div class="upload-area" onclick="openBillUploadModal()" style="margin-bottom:16px">
+    <div style="font-size:32px;margin-bottom:8px">📸</div>
+    <div style="font-weight:600;margin-bottom:4px">Click to photograph bill</div>
+    <div style="font-size:13px;color:var(--text3)">AI converts to structured data instantly</div>
+  </div>
+
+  <div class="chip-row" style="margin-bottom:12px">
+    <button class="chip active" onclick="filterBill(this,'all')">All</button>
+    <button class="chip" onclick="filterBill(this,'cement')">Cement</button>
+    <button class="chip" onclick="filterBill(this,'sand')">Sand</button>
+    <button class="chip" onclick="filterBill(this,'machine')">Machine</button>
+    <button class="chip" onclick="filterBill(this,'labor')">Labor</button>
+  </div>
+
+  <div class="search-wrap">
+    <span class="si">🔍</span>
+    <input type="text" placeholder="Search by vendor, amount, date..." oninput="searchBills(this.value)">
+  </div>
+
+  <div id="bill-list"></div>
+</div>
+
+<!-- ===== PAGE: INVENTORY ===== -->
+<div class="page" id="page-inventory">
+  <div class="section-header">
+    <div class="section-title">Inventory</div>
+    <div class="section-sub">Raw materials & stock levels</div>
+  </div>
+
+  <div class="alert alert-danger" style="margin-bottom:12px">
+    <div class="alert-icon">🚨</div>
+    <div><div style="font-weight:600">Low Stock Alert — Cement</div>18 bags left. Minimum threshold: 25 bags.</div>
+  </div>
+
+  <div class="search-wrap">
+    <span class="si">🔍</span>
+    <input type="text" placeholder="Search materials..." oninput="searchInventory(this.value)">
+  </div>
+
+  <div id="inv-list"></div>
+</div>
+
+</div><!-- end .main -->
+
+<!-- BOTTOM NAV -->
+<div class="bottomnav">
+  <button class="nav-item active" onclick="switchPage('dashboard')" id="nav-dashboard">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span class="nav-label">Home</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('production')" id="nav-production">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span class="nav-label">Produce</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('attendance')" id="nav-attendance">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+    <span class="nav-label">Attend</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('tasks')" id="nav-tasks">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><polyline points="3 6 4 7 6 5"/><polyline points="3 12 4 13 6 11"/><polyline points="3 18 4 19 6 17"/></svg>
+    <span class="nav-label">Tasks</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('expenses')" id="nav-expenses">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+    <span class="nav-label">Expenses</span>
+  </button>
+  <button class="nav-item" onclick="switchPage('employees')" id="nav-employees">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span class="nav-label">Team</span>
+  </button>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="main-fab" onclick="handleFab()">+</button>
+
+<!-- =============================== MODALS =============================== -->
+
+<!-- ADD PRODUCTION MODAL -->
+<div class="modal-overlay" id="modal-production">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🧱 Log Today's Production</div>
+    <div class="form-group">
+      <label class="form-label">Bricks Manufactured</label>
+      <input type="number" class="form-input" id="prod-bricks" placeholder="e.g. 25000" value="">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Cement Used (Bags)</label>
+      <input type="number" class="form-input" id="prod-cement" placeholder="e.g. 5">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Sand Used (Cubic Ft)</label>
+      <input type="number" class="form-input" id="prod-sand" placeholder="e.g. 120">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Shift Supervisor</label>
+      <select class="form-input form-select" id="prod-supervisor">
+        <option>Ramesh Kumar (Morning Shift)</option>
+        <option>Surendranath Sharma (Evening Shift)</option>
+        <option>Bhagwan Lal (Night Shift)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Workers Present</label>
+      <input type="number" class="form-input" id="prod-workers" placeholder="e.g. 18">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes (optional)</label>
+      <textarea class="form-input" rows="2" placeholder="Any issues, observations..."></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:4px">
+      <button class="btn btn-primary" style="flex:1" onclick="submitProduction()">Save Log ✓</button>
+      <button class="btn" onclick="closeModal('modal-production')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- BILL UPLOAD MODAL -->
+<div class="modal-overlay" id="modal-bill">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📸 Upload Bill / Receipt</div>
+    <div class="upload-area" id="bill-drop-zone" onclick="document.getElementById('bill-file').click()">
+      <div style="font-size:36px;margin-bottom:8px" id="bill-preview-icon">📷</div>
+      <div style="font-weight:600;margin-bottom:4px" id="bill-upload-label">Take Photo or Choose File</div>
+      <div style="font-size:13px;color:var(--text3)">JPG, PNG, PDF supported</div>
+    </div>
+    <input type="file" id="bill-file" class="file-input" accept="image/*,application/pdf" onchange="handleBillUpload(event)">
+
+    <div id="ocr-result" style="display:none;margin-top:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:600">AI Extracted Data</div>
+        <span class="badge badge-success">✓ Scanned</span>
+      </div>
+      <div class="ocr-preview" id="ocr-text"></div>
+      <div style="margin-top:14px">
+        <div class="form-group"><label class="form-label">Vendor Name</label><input class="form-input" id="bill-vendor" value="Rajasthan Cement Co."></div>
+        <div class="form-group"><label class="form-label">Amount (₹)</label><input class="form-input" id="bill-amount" type="number" value="18500"></div>
+        <div class="form-group"><label class="form-label">Category</label>
+          <select class="form-input form-select" id="bill-cat">
+            <option>Cement</option><option>Sand</option><option>Machinery</option><option>Labor</option><option>Misc</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="saveBill()">Save to Records ✓</button>
+    </div>
+
+    <button class="btn" style="width:100%;margin-top:10px" onclick="closeModal('modal-bill')">Cancel</button>
+  </div>
+</div>
+
+<!-- ADD EMPLOYEE MODAL -->
+<div class="modal-overlay" id="modal-employee">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">👤 Add New Employee</div>
+    <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="new-emp-name" placeholder="e.g. Rajesh Verma"></div>
+    <div class="form-group"><label class="form-label">Role</label>
+      <select class="form-input form-select" id="new-emp-role">
+        <option>Brick Moulder</option><option>Kiln Operator</option><option>Loader</option><option>Supervisor</option><option>Truck Driver</option><option>Mixer Operator</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Department</label>
+      <select class="form-input form-select" id="new-emp-dept">
+        <option>Production</option><option>Supervisor</option><option>Logistics</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Daily Wage (₹)</label><input class="form-input" type="number" id="new-emp-wage" placeholder="e.g. 500"></div>
+    <div class="form-group"><label class="form-label">Phone</label><input class="form-input" type="tel" id="new-emp-phone" placeholder="9876543210"></div>
+    <div class="form-group"><label class="form-label">Joining Date</label><input class="form-input" type="date" id="new-emp-date"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveEmployee()">Add Employee ✓</button>
+      <button class="btn" onclick="closeModal('modal-employee')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TASK MODAL -->
+<div class="modal-overlay" id="modal-task">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📋 Assign New Task</div>
+    <div class="form-group"><label class="form-label">Task Title</label><input class="form-input" id="new-task-title" placeholder="e.g. Mix 10 bags of cement"></div>
+    <div class="form-group"><label class="form-label">Assign To</label>
+      <select class="form-input form-select" id="new-task-assignee">
+        <option>Ramesh Kumar</option><option>Surendranath Sharma</option><option>Mohan Prajapat</option><option>Shankar Meena</option><option>Deepak Saini</option><option>Govind Gurjar</option><option>Bhagwan Lal</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Deadline</label><input class="form-input" type="date" id="new-task-deadline"></div>
+    <div class="form-group"><label class="form-label">Priority</label>
+      <select class="form-input form-select" id="new-task-priority">
+        <option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Description</label><textarea class="form-input" rows="2" id="new-task-desc" placeholder="Task details..."></textarea></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveTask()">Assign Task ✓</button>
+      <button class="btn" onclick="closeModal('modal-task')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD EXPENSE MODAL -->
+<div class="modal-overlay" id="modal-expense">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">💸 Add Expense</div>
+    <div class="form-group"><label class="form-label">Description</label><input class="form-input" id="new-exp-desc" placeholder="e.g. 5 bags Portland Cement"></div>
+    <div class="form-group"><label class="form-label">Amount (₹)</label><input class="form-input" type="number" id="new-exp-amount" placeholder="e.g. 2500"></div>
+    <div class="form-group"><label class="form-label">Category</label>
+      <select class="form-input form-select" id="new-exp-cat">
+        <option value="cement">Cement</option><option value="sand">Sand</option><option value="labor">Labor</option><option value="machine">Machinery</option><option value="misc">Misc</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Paid To</label><input class="form-input" id="new-exp-to" placeholder="Vendor or person name"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveExpense()">Save Expense ✓</button>
+      <button class="btn" onclick="closeModal('modal-expense')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD INVENTORY MODAL -->
+<div class="modal-overlay" id="modal-inventory">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📦 Update Inventory</div>
+    <div class="form-group"><label class="form-label">Material</label>
+      <select class="form-input form-select" id="new-inv-material">
+        <option>Cement (Bags)</option><option>Sand (Cubic Ft)</option><option>Flyash (Tons)</option><option>Water (Litres)</option><option>Coal (Kg)</option><option>Mould Oil (Litres)</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Quantity Added</label><input class="form-input" type="number" id="new-inv-qty" placeholder="Amount received"></div>
+    <div class="form-group"><label class="form-label">Supplier</label><input class="form-input" id="new-inv-supplier" placeholder="Supplier name"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveInventory()">Update Stock ✓</button>
+      <button class="btn" onclick="closeModal('modal-inventory')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION PANEL -->
+<div class="modal-overlay" id="modal-notifications">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🔔 Notifications</div>
+    <div class="alert alert-danger"><div class="alert-icon">🚨</div><div><div style="font-weight:600">Low Cement Stock — 18 bags left</div><div style="font-size:12px;margin-top:2px;opacity:0.7">2 minutes ago</div></div></div>
+    <div class="alert alert-warning"><div class="alert-icon">⚠️</div><div><div style="font-weight:600">Suresh Kumar arrived 45 min late</div><div style="font-size:12px;margin-top:2px;opacity:0.7">8:45 AM today</div></div></div>
+    <div class="alert alert-warning"><div class="alert-icon">⚠️</div><div><div style="font-weight:600">Task overdue: Kiln Maintenance</div><div style="font-size:12px;margin-top:2px;opacity:0.7">Was due June 3</div></div></div>
+    <div class="alert alert-success"><div class="alert-icon">✅</div><div><div style="font-weight:600">Production target met yesterday</div><div style="font-size:12px;margin-top:2px;opacity:0.7">25,200 bricks — above 25K target</div></div></div>
+    <div class="alert alert-success"><div class="alert-icon">💳</div><div><div style="font-weight:600">Salary processed — 22 employees</div><div style="font-size:12px;margin-top:2px;opacity:0.7">June 1, 2026</div></div></div>
+    <button class="btn" style="width:100%;margin-top:4px" onclick="closeModal('modal-notifications')">Close</button>
+  </div>
+</div>
+
+<!-- TASK UPDATE MODAL -->
+<div class="modal-overlay" id="modal-task-update">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Update Task Status</div>
+    <div id="task-update-content"></div>
+    <button class="btn" style="width:100%;margin-top:10px" onclick="closeModal('modal-task-update')">Close</button>
+  </div>
+</div>
+
+<script>
+// ========================= DATA =========================
+const TODAY = new Date();
+const FMT = d => d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+document.getElementById('today-date-display').textContent = TODAY.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();
+document.getElementById('att-date-sub').textContent = 'Today — ' + FMT(TODAY);
+
+const AVATAR_COLORS = ['#E8E7E4','#D8D7D3','#EDECE9','#F5F4F2','#E0DFD9'];
+const AVATAR_TXT = ['#3D3D38','#1A1916','#5F5E5A','#444441','#2C2C2A'];
+
+function initials(name){return name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase()}
+function avatar(name,sz=''){const i=name.length%5;return `<div class="avatar${sz}" style="background:${AVATAR_COLORS[i]};color:${AVATAR_TXT[i]}">${initials(name)}</div>`}
+
+// EMPLOYEES
+let employees = [
+  {id:'E001',name:'Ramesh Kumar',role:'Head Supervisor',dept:'supervisor',wage:900,phone:'9876501001',joined:'2019-03-12',status:'active',attendance:96,tasks:3,perf:'Excellent'},
+  {id:'E002',name:'Surendranath Sharma',role:'Production Lead',dept:'production',wage:750,phone:'9876501002',joined:'2020-07-01',status:'active',attendance:91,tasks:5,perf:'Good'},
+  {id:'E003',name:'Mohan Prajapat',role:'Brick Moulder',dept:'production',wage:500,phone:'9876501003',joined:'2021-01-15',status:'active',attendance:88,tasks:2,perf:'Good'},
+  {id:'E004',name:'Shankar Meena',role:'Kiln Operator',dept:'production',wage:550,phone:'9876501004',joined:'2021-04-22',status:'active',attendance:94,tasks:4,perf:'Excellent'},
+  {id:'E005',name:'Deepak Saini',role:'Brick Moulder',dept:'production',wage:480,phone:'9876501005',joined:'2022-02-10',status:'active',attendance:79,tasks:1,perf:'Average'},
+  {id:'E006',name:'Govind Gurjar',role:'Truck Driver',dept:'logistics',wage:650,phone:'9876501006',joined:'2020-11-05',status:'active',attendance:97,tasks:2,perf:'Excellent'},
+  {id:'E007',name:'Bhagwan Lal',role:'Mixer Operator',dept:'production',wage:520,phone:'9876501007',joined:'2021-06-18',status:'active',attendance:85,tasks:3,perf:'Good'},
+  {id:'E008',name:'Suresh Verma',role:'Loader',dept:'logistics',wage:450,phone:'9876501008',joined:'2022-08-01',status:'active',attendance:72,tasks:1,perf:'Needs Work'},
+  {id:'E009',name:'Naresh Kumawat',role:'Brick Moulder',dept:'production',wage:490,phone:'9876501009',joined:'2023-01-10',status:'active',attendance:90,tasks:2,perf:'Good'},
+  {id:'E010',name:'Jagdish Balai',role:'Loader',dept:'logistics',wage:450,phone:'9876501010',joined:'2022-05-20',status:'active',attendance:88,tasks:1,perf:'Good'},
+  {id:'E011',name:'Rajendra Khatik',role:'Quality Checker',dept:'supervisor',wage:600,phone:'9876501011',joined:'2021-09-14',status:'active',attendance:95,tasks:4,perf:'Excellent'},
+  {id:'E012',name:'Prahlad Nayak',role:'Brick Moulder',dept:'production',wage:500,phone:'9876501012',joined:'2023-03-05',status:'active',attendance:82,tasks:2,perf:'Good'},
+  {id:'E013',name:'Mangi Lal Jat',role:'Mason',dept:'production',wage:530,phone:'9876501013',joined:'2020-12-01',status:'active',attendance:93,tasks:3,perf:'Good'},
+  {id:'E014',name:'Hira Lal Bairwa',role:'Loader',dept:'logistics',wage:450,phone:'9876501014',joined:'2024-01-15',status:'active',attendance:86,tasks:1,perf:'Good'},
+  {id:'E015',name:'Bhanwar Lal',role:'Kiln Helper',dept:'production',wage:420,phone:'9876501015',joined:'2023-07-22',status:'active',attendance:80,tasks:1,perf:'Average'},
+];
+
+// ATTENDANCE
+let attendance = [
+  {id:'E001',name:'Ramesh Kumar',status:'present',in:'07:02',out:'18:05',note:''},
+  {id:'E002',name:'Surendranath Sharma',status:'late',in:'08:47',out:'18:00',note:'45 min late'},
+  {id:'E003',name:'Mohan Prajapat',status:'present',in:'07:00',out:'18:00',note:''},
+  {id:'E004',name:'Shankar Meena',status:'present',in:'06:58',out:'18:10',note:''},
+  {id:'E005',name:'Deepak Saini',status:'late',in:'09:15',out:'18:00',note:'75 min late'},
+  {id:'E006',name:'Govind Gurjar',status:'present',in:'07:05',out:'18:00',note:''},
+  {id:'E007',name:'Bhagwan Lal',status:'present',in:'07:00',out:'17:30',note:'Early exit flagged'},
+  {id:'E008',name:'Suresh Verma',status:'absent',in:'—',out:'—',note:'No notice'},
+  {id:'E009',name:'Naresh Kumawat',status:'present',in:'07:00',out:'18:00',note:''},
+  {id:'E010',name:'Jagdish Balai',status:'present',in:'07:10',out:'18:00',note:''},
+  {id:'E011',name:'Rajendra Khatik',status:'present',in:'07:00',out:'18:00',note:''},
+  {id:'E012',name:'Prahlad Nayak',status:'halfday',in:'07:00',out:'12:30',note:'Left for personal work'},
+  {id:'E013',name:'Mangi Lal Jat',status:'present',in:'07:00',out:'18:00',note:''},
+  {id:'E014',name:'Hira Lal Bairwa',status:'absent',in:'—',out:'—',note:'Sick leave'},
+  {id:'E015',name:'Bhanwar Lal',status:'present',in:'07:00',out:'18:00',note:''},
+  {id:'NEW1',name:'Kamlesh Sharma',status:'present',in:'07:00',out:'18:00',note:''},
+  {id:'NEW2',name:'Nathu Lal',status:'present',in:'07:05',out:'18:00',note:''},
+  {id:'NEW3',name:'Panna Lal Gurjar',status:'late',in:'08:30',out:'18:00',note:'30 min late'},
+  {id:'NEW4',name:'Chattar Singh',status:'absent',in:'—',out:'—',note:'Absent without notice'},
+  {id:'NEW5',name:'Babu Lal Meena',status:'present',in:'07:00',out:'18:00',note:''},
+  {id:'NEW6',name:'Tulsi Ram',status:'present',in:'07:00',out:'18:00',note:''},
+  {id:'NEW7',name:'Goverdhan Patel',status:'absent',in:'—',out:'—',note:''},
+];
+
+// PRODUCTION LOGS
+let prodLogs = [
+  {date:'2026-06-06',bricks:24500,cement:5,sand:110,workers:18,shift:'Morning',supervisor:'Ramesh Kumar',batch:'B-0606A'},
+  {date:'2026-06-05',bricks:25200,cement:5,sand:115,workers:20,shift:'Morning',supervisor:'Surendranath Sharma',batch:'B-0605A'},
+  {date:'2026-06-04',bricks:22800,cement:4,sand:100,workers:17,shift:'Morning',supervisor:'Ramesh Kumar',batch:'B-0604A'},
+  {date:'2026-06-03',bricks:26000,cement:6,sand:120,workers:21,shift:'Morning',supervisor:'Shankar Meena',batch:'B-0603A'},
+  {date:'2026-06-02',bricks:19500,cement:4,sand:95,workers:16,shift:'Morning',supervisor:'Surendranath Sharma',batch:'B-0602A'},
+  {date:'2026-06-01',bricks:24000,cement:5,sand:110,workers:19,shift:'Morning',supervisor:'Ramesh Kumar',batch:'B-0601A'},
+  {date:'2026-05-31',bricks:27500,cement:6,sand:125,workers:22,shift:'Morning',supervisor:'Shankar Meena',batch:'B-0531A'},
+  {date:'2026-05-30',bricks:23000,cement:5,sand:108,workers:18,shift:'Morning',supervisor:'Ramesh Kumar',batch:'B-0530A'},
+];
+
+// EXPENSES
+let expenses = [
+  {id:'X001',desc:'Portland Cement — 10 bags',amount:9000,cat:'cement',to:'Rajasthan Cement Co.',date:'2026-06-06',icon:'🧱'},
+  {id:'X002',desc:'Labour wages — daily',amount:9000,cat:'labor',to:'All Workers',date:'2026-06-06',icon:'👷'},
+  {id:'X003',desc:'Diesel for generator',amount:1200,cat:'misc',to:'Petrol Pump Vaishali',date:'2026-06-05',icon:'⛽'},
+  {id:'X004',desc:'Sand — 2 tractor loads',amount:3500,cat:'sand',to:'Badri Prasad Sand Supplier',date:'2026-06-05',icon:'🪨'},
+  {id:'X005',desc:'Fly Ash supply — 1 truck',amount:8000,cat:'cement',to:'Jaipur Flyash Depot',date:'2026-06-04',icon:'🏭'},
+  {id:'X006',desc:'Mixer belt replacement',amount:2200,cat:'machine',to:'Sharma Machine Works',date:'2026-06-03',icon:'⚙️'},
+  {id:'X007',desc:'Drinking water drums × 10',amount:800,cat:'misc',to:'Aqua Fresh Jaipur',date:'2026-06-03',icon:'💧'},
+  {id:'X008',desc:'Safety helmets × 5',amount:1250,cat:'misc',to:'Safety Zone Hardware',date:'2026-06-02',icon:'⛑️'},
+  {id:'X009',desc:'Cement — 20 bags bulk',amount:18000,cat:'cement',to:'Rajasthan Cement Co.',date:'2026-06-01',icon:'🧱'},
+  {id:'X010',desc:'Truck fuel reimbursement',amount:3500,cat:'misc',to:'Govind Gurjar',date:'2026-05-31',icon:'🚛'},
+];
+
+// TASKS
+let tasks = [
+  {id:'T001',title:'Mix 20 bags cement for Batch B-0607',assignee:'Shankar Meena',deadline:'2026-06-07',priority:'high',status:'inprogress',desc:'Standard mix ratio 1:4',bricks:null},
+  {id:'T002',title:'Kiln temperature check every 2 hrs',assignee:'Bhagwan Lal',deadline:'2026-06-06',priority:'high',status:'pending',desc:'Log readings in register',bricks:null},
+  {id:'T003',title:'Load finished bricks — Truck GJ-14',assignee:'Govind Gurjar',deadline:'2026-06-06',priority:'medium',status:'done',desc:'25,000 bricks to Ajmer client',bricks:25000},
+  {id:'T004',title:'Mould cleaning & oiling — Set A',assignee:'Mohan Prajapat',deadline:'2026-06-05',priority:'low',status:'done',desc:'Use mould oil from store',bricks:null},
+  {id:'T005',title:'Quality check — Batch B-0605',assignee:'Rajendra Khatik',deadline:'2026-06-05',priority:'high',status:'done',desc:'Check dimensions and density',bricks:null},
+  {id:'T006',title:'Cement store inventory count',assignee:'Ramesh Kumar',deadline:'2026-06-06',priority:'medium',status:'inprogress',desc:'Update stock register',bricks:null},
+  {id:'T007',title:'Repair kiln gate hinge',assignee:'Mangi Lal Jat',deadline:'2026-06-03',priority:'medium',status:'overdue',desc:'Welding needed',bricks:null},
+  {id:'T008',title:'Daily production report — June 5',assignee:'Surendranath Sharma',deadline:'2026-06-05',priority:'low',status:'done',desc:'Submit to owner WhatsApp',bricks:25200},
+];
+
+// BILLS
+let bills = [
+  {id:'B001',vendor:'Rajasthan Cement Co.',amount:18500,cat:'cement',date:'2026-06-01',items:'Portland Cement 20 bags @ ₹925/bag',gst:'18%',img:'📄',extracted:true},
+  {id:'B002',vendor:'Badri Prasad Sand Supplier',amount:7000,cat:'sand',date:'2026-06-02',items:'River Sand 4 tractor loads',gst:'12%',img:'📄',extracted:true},
+  {id:'B003',vendor:'Sharma Machine Works',amount:5500,cat:'machine',date:'2026-06-03',items:'Mixer repair + spare parts',gst:'18%',img:'🧾',extracted:true},
+  {id:'B004',vendor:'Jaipur Flyash Depot',amount:8000,cat:'cement',date:'2026-06-04',items:'Fly Ash 1 truck (approx 10 tons)',gst:'5%',img:'📄',extracted:true},
+  {id:'B005',vendor:'Safety Zone Hardware',amount:1250,cat:'misc',date:'2026-06-02',items:'Safety helmets × 5, Gloves × 10',gst:'18%',img:'🧾',extracted:true},
+];
+
+// INVENTORY
+let inventory = [
+  {id:'I001',name:'Cement (Portland)',unit:'Bags',stock:18,min:25,used:312,icon:'🧱',cat:'cement'},
+  {id:'I002',name:'Sand (River)',unit:'Cubic Ft',stock:850,min:500,used:2800,icon:'🪨',cat:'sand'},
+  {id:'I003',name:'Fly Ash',unit:'Tons',stock:4.5,min:3,used:28.5,icon:'🏭',cat:'cement'},
+  {id:'I004',name:'Coal (Kiln Fuel)',unit:'Kg',stock:680,min:200,used:3200,icon:'🔥',cat:'misc'},
+  {id:'I005',name:'Mould Oil',unit:'Litres',stock:45,min:20,used:180,icon:'🛢️',cat:'misc'},
+  {id:'I006',name:'Water',unit:'Kilo Litres',stock:12,min:5,used:95,icon:'💧',cat:'misc'},
+];
+
+// ========================= RENDER FUNCTIONS =========================
+
+function renderDashboardLog(){
+  const list = document.getElementById('dash-log-list');
+  const today = prodLogs.filter(l=>l.date==='2026-06-06');
+  list.innerHTML = today.map(l=>`
+    <div class="log-item">
+      <div class="log-header">
+        <div><div style="font-size:13px;font-weight:600">Batch ${l.batch}</div><div style="font-size:12px;color:var(--text3)">${l.shift} Shift · ${l.supervisor}</div></div>
+        <span class="badge badge-success">✓ Logged</span>
+      </div>
+      <div class="log-stats">
+        <div class="log-stat"><div class="log-stat-val">${(l.bricks/1000).toFixed(1)}K</div><div class="log-stat-lbl">Bricks</div></div>
+        <div class="log-stat"><div class="log-stat-val">${l.cement}</div><div class="log-stat-lbl">Cement Bags</div></div>
+        <div class="log-stat"><div class="log-stat-val">${l.workers}</div><div class="log-stat-lbl">Workers</div></div>
+      </div>
+    </div>
+  `).join('') || '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No production logged yet today</div></div>';
+}
+
+function renderProduction(){
+  const list = document.getElementById('prod-list');
+  list.innerHTML = prodLogs.map(l=>`
+    <div class="log-item">
+      <div class="log-header">
+        <div><div style="font-size:14px;font-weight:600">${formatDate(l.date)}</div><div style="font-size:12px;color:var(--text3)">Batch ${l.batch} · ${l.supervisor}</div></div>
+        <div style="text-align:right"><div style="font-size:17px;font-weight:700;letter-spacing:-0.5px">${l.bricks.toLocaleString('en-IN')}</div><div style="font-size:11px;color:var(--text3)">bricks</div></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="badge badge-gray">🧱 ${l.cement} bags cement</span>
+        <span class="badge badge-gray">🪨 ${l.sand} cu.ft sand</span>
+        <span class="badge badge-gray">👷 ${l.workers} workers</span>
+      </div>
+      <div class="progress" style="margin-top:10px"><div class="progress-fill ${l.bricks>=25000?'green':l.bricks>=20000?'amber':'red'}" style="width:${Math.min(100,l.bricks/250)}%"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:4px">${Math.round(l.bricks/250)}% of 25,000 target</div>
+    </div>
+  `).join('');
+}
+
+function renderAttendance(filter='all',search=''){
+  let data = attendance;
+  if(filter!=='all') data=data.filter(a=>a.status===filter);
+  if(search) data=data.filter(a=>a.name.toLowerCase().includes(search.toLowerCase()));
+  const list=document.getElementById('att-list');
+  const present=attendance.filter(a=>a.status==='present'||a.status==='late'||a.status==='halfday').length;
+  const absent=attendance.filter(a=>a.status==='absent').length;
+  document.getElementById('att-present-count').textContent=present;
+  document.getElementById('att-absent-count').textContent=absent;
+
+  list.innerHTML=data.map(a=>`
+    <div class="card">
+      <div class="card-row">
+        <div style="display:flex;align-items:center;gap:10px">
+          ${avatar(a.name)}
+          <div>
+            <div class="card-title">${a.name}</div>
+            <div class="card-sub">In: ${a.in} · Out: ${a.out}</div>
+          </div>
+        </div>
+        ${attBadge(a.status)}
+      </div>
+      ${a.note?`<div style="font-size:12px;color:var(--warning);margin-top:6px;padding-left:48px">⚠ ${a.note}</div>`:''}
+    </div>
+  `).join('')||'<div class="empty"><div class="empty-icon">👥</div><div class="empty-text">No records found</div></div>';
+}
+
+function attBadge(s){
+  if(s==='present')return'<span class="badge badge-success">✓ Present</span>';
+  if(s==='absent')return'<span class="badge badge-danger">✗ Absent</span>';
+  if(s==='late')return'<span class="badge badge-warning">⏰ Late</span>';
+  if(s==='halfday')return'<span class="badge badge-info">½ Half Day</span>';
+  return'<span class="badge badge-gray">—</span>';
+}
+
+function renderEmployees(filter='all',search=''){
+  let data=employees;
+  if(filter!=='all')data=data.filter(e=>e.dept===filter);
+  if(search)data=data.filter(e=>e.name.toLowerCase().includes(search.toLowerCase())||e.role.toLowerCase().includes(search.toLowerCase())||e.id.toLowerCase().includes(search.toLowerCase()));
+  const list=document.getElementById('emp-list');
+  list.innerHTML=data.map(e=>`
+    <div class="card" onclick="showEmpDetail('${e.id}')" style="cursor:pointer">
+      <div class="card-row">
+        <div style="display:flex;align-items:center;gap:10px">
+          ${avatar(e.name,' avatar-lg')}
+          <div>
+            <div class="card-title">${e.name}</div>
+            <div class="card-sub">${e.role} · ${e.id}</div>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:13px;font-weight:600">₹${e.wage}/day</div>
+          <div style="font-size:11px;color:var(--text3)">Att: ${e.attendance}%</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+        <span class="badge badge-gray">${deptLabel(e.dept)}</span>
+        <span class="badge ${perfBadge(e.perf)}">${e.perf}</span>
+      </div>
+    </div>
+  `).join('')||'<div class="empty"><div class="empty-icon">👤</div><div class="empty-text">No employees found</div></div>';
+}
+
+function deptLabel(d){return{production:'⚙️ Production',supervisor:'🎖️ Supervisor',logistics:'🚛 Logistics'}[d]||d}
+function perfBadge(p){return{Excellent:'badge-success',Good:'badge-info','Average':'badge-gray','Needs Work':'badge-warning'}[p]||'badge-gray'}
+
+function showEmpDetail(id){
+  const e=employees.find(x=>x.id===id);
+  if(!e)return;
+  const att=attendance.find(a=>a.id===id)||{status:'present',in:'07:00',out:'18:00',note:''};
+  const empTasks=tasks.filter(t=>t.assignee===e.name);
+  document.getElementById('emp-list-view').style.display='none';
+  const dv=document.getElementById('emp-detail-view');
+  dv.style.display='block';
+  dv.innerHTML=`
+    <div class="detail-header">
+      <div class="back-btn" onclick="backToEmpList()">←</div>
+      <div style="font-size:18px;font-weight:600;letter-spacing:-0.3px">Employee Profile</div>
+    </div>
+    <div style="text-align:center;margin-bottom:20px">
+      <div class="avatar avatar-lg" style="width:72px;height:72px;font-size:22px;margin:0 auto 10px;${getAvatarStyle(e.name)}">${initials(e.name)}</div>
+      <div style="font-size:20px;font-weight:600;letter-spacing:-0.4px">${e.name}</div>
+      <div style="color:var(--text3);font-size:14px;margin-top:2px">${e.role} · ${e.id}</div>
+      <div style="margin-top:8px"><span class="badge ${perfBadge(e.perf)}">${e.perf}</span></div>
+    </div>
+    <div class="card" style="margin-bottom:10px">
+      <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:12px">Personal Details</div>
+      <div style="display:grid;gap:10px">
+        <div class="card-row"><span style="color:var(--text2);font-size:13px">📞 Phone</span><span style="font-size:13px;font-weight:500">${e.phone}</span></div>
+        <div class="card-row"><span style="color:var(--text2);font-size:13px">📅 Joined</span><span style="font-size:13px;font-weight:500">${formatDate(e.joined)}</span></div>
+        <div class="card-row"><span style="color:var(--text2);font-size:13px">🏢 Department</span><span style="font-size:13px;font-weight:500">${deptLabel(e.dept)}</span></div>
+        <div class="card-row"><span style="color:var(--text2);font-size:13px">💰 Daily Wage</span><span style="font-size:14px;font-weight:700">₹${e.wage}</span></div>
+        <div class="card-row"><span style="color:var(--text2);font-size:13px">💵 Monthly Est.</span><span style="font-size:14px;font-weight:700">₹${(e.wage*26).toLocaleString('en-IN')}</span></div>
+      </div>
+    </div>
+    <div class="stat-grid" style="margin-bottom:10px">
+      <div class="stat-card"><div class="stat-label">Attendance</div><div class="stat-value">${e.attendance}%</div><div class="stat-change">this month</div></div>
+      <div class="stat-card"><div class="stat-label">Tasks</div><div class="stat-value">${empTasks.length}</div><div class="stat-change">assigned</div></div>
+    </div>
+    <div class="card" style="margin-bottom:10px">
+      <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:10px">Today's Attendance</div>
+      <div class="card-row"><span style="color:var(--text2);font-size:13px">Status</span>${attBadge(att.status)}</div>
+      <div class="card-row" style="margin-top:8px"><span style="color:var(--text2);font-size:13px">Check In</span><span style="font-size:13px;font-weight:500">${att.in}</span></div>
+      <div class="card-row" style="margin-top:8px"><span style="color:var(--text2);font-size:13px">Check Out</span><span style="font-size:13px;font-weight:500">${att.out}</span></div>
+      ${att.note?`<div style="font-size:12px;color:var(--warning);margin-top:8px">⚠ ${att.note}</div>`:''}
+    </div>
+    ${empTasks.length?`
+    <div class="card">
+      <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:10px">Assigned Tasks</div>
+      ${empTasks.map(t=>`
+        <div style="border-bottom:1px solid var(--border);padding:8px 0;display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <div style="font-size:13px;flex:1;min-width:0"><div style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.title}</div><div style="font-size:11px;color:var(--text3)">Due: ${formatDate(t.deadline)}</div></div>
+          ${taskStatusBadge(t.status)}
+        </div>
+      `).join('')}
+    </div>`:''}
+  `;
+}
+
+function getAvatarStyle(name){const i=name.length%5;return`background:${AVATAR_COLORS[i]};color:${AVATAR_TXT[i]}`}
+function backToEmpList(){document.getElementById('emp-list-view').style.display='block';document.getElementById('emp-detail-view').style.display='none'}
+
+function renderExpenses(filter='all',search=''){
+  let data=expenses;
+  if(filter!=='all')data=data.filter(e=>e.cat===filter);
+  if(search)data=data.filter(e=>e.desc.toLowerCase().includes(search.toLowerCase())||e.to.toLowerCase().includes(search.toLowerCase()));
+  const list=document.getElementById('exp-list');
+  list.innerHTML=data.map(e=>`
+    <div class="expense-row">
+      <div class="expense-icon" style="background:var(--surface2)">${e.icon}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.desc}</div>
+        <div style="font-size:12px;color:var(--text3)">${e.to} · ${formatDate(e.date)}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:14px;font-weight:600">₹${e.amount.toLocaleString('en-IN')}</div>
+        <span class="badge badge-gray" style="font-size:10px">${e.cat}</span>
+      </div>
+    </div>
+  `).join('')||'<div class="empty"><div class="empty-icon">💸</div><div class="empty-text">No expenses found</div></div>';
+}
+
+function taskStatusBadge(s){
+  return{pending:'<span class="badge badge-gray">⏳ Pending</span>',inprogress:'<span class="badge badge-info">🔄 In Progress</span>',done:'<span class="badge badge-success">✓ Done</span>',overdue:'<span class="badge badge-danger">🔴 Overdue</span>'}[s]||'<span class="badge badge-gray">—</span>';
+}
+
+const WORKFLOW=['pending','preproduction','inprogress','postproduction','done'];
+const WF_LABELS={'pending':'Pending','preproduction':'Pre-Prod','inprogress':'Production','postproduction':'Post-Prod','done':'Completed'};
+
+function renderTasks(filter='all',search=''){
+  let data=tasks;
+  if(filter==='inprogress')data=data.filter(t=>t.status==='inprogress'||t.status==='preproduction'||t.status==='postproduction');
+  else if(filter!=='all')data=data.filter(t=>t.status===filter);
+  if(search)data=data.filter(t=>t.title.toLowerCase().includes(search.toLowerCase())||t.assignee.toLowerCase().includes(search.toLowerCase()));
+  const list=document.getElementById('task-list');
+  list.innerHTML=data.map(t=>`
+    <div class="task-card" onclick="openTaskUpdate('${t.id}')">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px">
+        <div style="font-size:14px;font-weight:500;flex:1;line-height:1.4">${t.title}</div>
+        ${taskStatusBadge(t.status)}
+      </div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:6px">${t.desc}</div>
+      <div class="task-meta">
+        <div style="display:flex;align-items:center;gap:6px">${avatar(t.assignee)}<span style="font-size:12px;color:var(--text2)">${t.assignee}</span></div>
+        <div style="text-align:right">
+          <div style="font-size:11px;color:${t.status==='overdue'?'var(--danger)':'var(--text3)'}">📅 ${formatDate(t.deadline)}</div>
+          <span class="badge ${t.priority==='high'?'badge-danger':t.priority==='medium'?'badge-warning':'badge-gray'}" style="font-size:10px">${t.priority} priority</span>
+        </div>
+      </div>
+      ${t.bricks?`<div style="font-size:12px;color:var(--text3);margin-top:6px">🧱 ${t.bricks.toLocaleString('en-IN')} bricks in this batch</div>`:''}
+    </div>
+  `).join('')||'<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No tasks found</div></div>';
+}
+
+function openTaskUpdate(id){
+  const t=tasks.find(x=>x.id===id);
+  if(!t)return;
+  const content=document.getElementById('task-update-content');
+  content.innerHTML=`
+    <div style="margin-bottom:14px">
+      <div style="font-size:15px;font-weight:600;margin-bottom:4px">${t.title}</div>
+      <div style="font-size:13px;color:var(--text2)">${t.desc}</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:4px">Assigned to: ${t.assignee} · Due: ${formatDate(t.deadline)}</div>
+    </div>
+    <div style="font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:10px">Production Workflow</div>
+    <div class="workflow">
+      ${['pending','preproduction','inprogress','postproduction','done'].map((s,i,arr)=>`
+        <div class="wf-step">
+          <div class="wf-node ${t.status===s?'active':isCompleted(t.status,s)?'done':''}" onclick="updateTaskStatus('${t.id}','${s}')" style="cursor:pointer">${WF_LABELS[s]}</div>
+          ${i<arr.length-1?'<div class="wf-arrow">›</div>':''}
+        </div>
+      `).join('')}
+    </div>
+    <div style="margin-top:16px">
+      <label class="form-label">Add Production Note</label>
+      <div style="display:flex;gap:8px">
+        <input class="form-input" id="task-prod-note" placeholder="e.g. 5,000 bricks completed" style="flex:1">
+        <button class="btn btn-primary btn-sm" onclick="addTaskNote('${t.id}')">Add</button>
+      </div>
+    </div>
+    ${t.bricks?`<div class="alert alert-success" style="margin-top:12px"><div class="alert-icon">🧱</div><div>This batch produced <strong>${t.bricks.toLocaleString('en-IN')}</strong> bricks</div></div>`:''}
+  `;
+  openModal('modal-task-update');
+}
+
+const WF_ORDER=['pending','preproduction','inprogress','postproduction','done'];
+function isCompleted(current,check){return WF_ORDER.indexOf(current)>WF_ORDER.indexOf(check)}
+
+function updateTaskStatus(id,status){
+  const t=tasks.find(x=>x.id===id);
+  if(t){t.status=status;openTaskUpdate(id);}
+}
+
+function addTaskNote(id){
+  const note=document.getElementById('task-prod-note').value;
+  if(note){showToast('Note added: '+note);document.getElementById('task-prod-note').value='';}
+}
+
+function renderBills(filter='all',search=''){
+  let data=bills;
+  if(filter!=='all')data=data.filter(b=>b.cat===filter);
+  if(search)data=data.filter(b=>b.vendor.toLowerCase().includes(search.toLowerCase())||b.items.toLowerCase().includes(search.toLowerCase()));
+  const list=document.getElementById('bill-list');
+  list.innerHTML=data.map(b=>`
+    <div class="bill-card">
+      <div class="bill-img">${b.img}</div>
+      <div class="bill-body">
+        <div class="card-row" style="margin-bottom:6px">
+          <div><div style="font-size:14px;font-weight:600">${b.vendor}</div><div style="font-size:12px;color:var(--text3)">${formatDate(b.date)}</div></div>
+          <div style="text-align:right"><div style="font-size:15px;font-weight:700">₹${b.amount.toLocaleString('en-IN')}</div><span class="badge badge-success" style="font-size:10px">✓ Scanned</span></div>
+        </div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">${b.items}</div>
+        <div class="card-row">
+          <span class="badge badge-gray">${b.cat}</span>
+          <span style="font-size:11px;color:var(--text3)">GST: ${b.gst}</span>
+        </div>
+      </div>
+    </div>
+  `).join('')||'<div class="empty"><div class="empty-icon">📄</div><div class="empty-text">No bills found</div></div>';
+}
+
+function renderInventory(search=''){
+  let data=inventory;
+  if(search)data=data.filter(i=>i.name.toLowerCase().includes(search.toLowerCase()));
+  const list=document.getElementById('inv-list');
+  list.innerHTML=data.map(i=>{
+    const pct=Math.min(100,Math.round(i.stock/i.min*50));
+    const low=i.stock<i.min;
+    return`
+    <div class="card">
+      <div class="card-row" style="margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="font-size:24px">${i.icon}</div>
+          <div><div style="font-size:14px;font-weight:500">${i.name}</div><div style="font-size:12px;color:var(--text3)">Min: ${i.min} ${i.unit}</div></div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:17px;font-weight:700">${i.stock}</div>
+          <div style="font-size:11px;color:var(--text3)">${i.unit}</div>
+        </div>
+      </div>
+      <div class="progress"><div class="progress-fill ${low?'red':'green'}" style="width:${pct}%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--text3)">
+        <span>${low?'⚠️ Low Stock':'✓ Adequate'}</span>
+        <span>Used this month: ${i.used} ${i.unit}</span>
+      </div>
+    </div>`;
+  }).join('')||'<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">No items found</div></div>';
+}
+
+// ========================= SEARCH & FILTER =========================
+let attFilter='all';
+function filterAtt(el,f){attFilter=f;document.querySelectorAll('#page-attendance .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderAttendance(f,document.getElementById('att-search').value);}
+function searchAttendance(q){renderAttendance(attFilter,q);}
+
+let empFilter='all';
+function filterEmp(el,f){empFilter=f;document.querySelectorAll('#page-employees .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderEmployees(f);}
+function searchEmployees(q){renderEmployees(empFilter,q);}
+
+let expFilter='all';
+function filterExp(el,f){expFilter=f;document.querySelectorAll('#page-expenses .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderExpenses(f);}
+function searchExpenses(q){renderExpenses(expFilter,q);}
+
+let taskFilter='all';
+function filterTask(el,f){taskFilter=f;document.querySelectorAll('#page-tasks .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderTasks(f);}
+function searchTasks(q){renderTasks(taskFilter,q);}
+
+let billFilter='all';
+function filterBill(el,f){billFilter=f;document.querySelectorAll('#page-bills .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderBills(f);}
+function searchBills(q){renderBills(billFilter,q);}
+
+let prodFilter='all';
+function filterProd(el,f){prodFilter=f;document.querySelectorAll('#page-production .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderProduction();}
+function searchProduction(q){
+  const data=prodLogs.filter(l=>l.batch.toLowerCase().includes(q.toLowerCase())||l.supervisor.toLowerCase().includes(q.toLowerCase())||l.date.includes(q));
+  const list=document.getElementById('prod-list');
+  if(!q){renderProduction();return;}
+  list.innerHTML=data.map(l=>`
+    <div class="log-item">
+      <div class="log-header">
+        <div><div style="font-size:14px;font-weight:600">${formatDate(l.date)}</div><div style="font-size:12px;color:var(--text3)">Batch ${l.batch} · ${l.supervisor}</div></div>
+        <div style="text-align:right"><div style="font-size:17px;font-weight:700">${l.bricks.toLocaleString('en-IN')}</div><div style="font-size:11px;color:var(--text3)">bricks</div></div>
+      </div>
+    </div>
+  `).join('')||'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">No results</div></div>';
+}
+
+function searchInventory(q){renderInventory(q);}
+
+// ========================= NAVIGATION =========================
+let currentPage='dashboard';
+function switchPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const navEl=document.getElementById('nav-'+page);
+  if(navEl)navEl.classList.add('active');
+  currentPage=page;
+  const fabMap={dashboard:true,production:true,attendance:false,employees:true,expenses:true,tasks:true,bills:true,inventory:true};
+  document.getElementById('main-fab').style.display=fabMap[page]===false?'none':'flex';
+  // Render on switch
+  if(page==='attendance')renderAttendance();
+  if(page==='employees'){renderEmployees();document.getElementById('emp-list-view').style.display='block';document.getElementById('emp-detail-view').style.display='none';}
+  if(page==='expenses')renderExpenses();
+  if(page==='tasks')renderTasks();
+  if(page==='bills')renderBills();
+  if(page==='inventory')renderInventory();
+  if(page==='production')renderProduction();
+}
+
+function handleFab(){
+  const fabActions={dashboard:openAddProductionModal,production:openAddProductionModal,employees:()=>openModal('modal-employee'),expenses:()=>openModal('modal-expense'),tasks:()=>openModal('modal-task'),bills:openBillUploadModal,inventory:()=>openModal('modal-inventory')};
+  if(fabActions[currentPage])fabActions[currentPage]();
+}
+
+// ========================= MODALS =========================
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function openAddProductionModal(){openModal('modal-production');}
+function openBillUploadModal(){openModal('modal-bill');}
+function openNotifications(){openModal('modal-notifications');}
+
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');});
+});
+
+// ========================= FORM SUBMISSIONS =========================
+function submitProduction(){
+  const bricks=parseInt(document.getElementById('prod-bricks').value)||0;
+  const cement=parseInt(document.getElementById('prod-cement').value)||0;
+  const sand=parseInt(document.getElementById('prod-sand').value)||0;
+  const workers=parseInt(document.getElementById('prod-workers').value)||0;
+  const supervisor=document.getElementById('prod-supervisor').value.split('(')[0].trim();
+  if(!bricks){showToast('Please enter bricks count');return;}
+  const now=new Date();
+  const dateStr=now.toISOString().split('T')[0];
+  const batch='B-'+dateStr.replace(/-/g,'').substring(4)+String.fromCharCode(65+prodLogs.filter(l=>l.date===dateStr).length);
+  prodLogs.unshift({date:dateStr,bricks,cement,sand,workers,shift:'Manual Entry',supervisor,batch});
+  document.getElementById('dash-bricks').textContent=(bricks/1000).toFixed(1)+'K';
+  document.getElementById('dash-present').textContent=workers||18;
+  closeModal('modal-production');
+  showToast(`✓ Logged! ${bricks.toLocaleString('en-IN')} bricks — ${cement} bags cement`);
+  renderDashboardLog();
+}
+
+function saveEmployee(){
+  const name=document.getElementById('new-emp-name').value.trim();
+  if(!name){showToast('Enter employee name');return;}
+  const newEmp={id:'E'+String(employees.length+1).padStart(3,'0'),name,role:document.getElementById('new-emp-role').value,dept:document.getElementById('new-emp-dept').value.toLowerCase(),wage:parseInt(document.getElementById('new-emp-wage').value)||450,phone:document.getElementById('new-emp-phone').value,joined:document.getElementById('new-emp-date').value||new Date().toISOString().split('T')[0],status:'active',attendance:100,tasks:0,perf:'Good'};
+  employees.push(newEmp);
+  closeModal('modal-employee');
+  renderEmployees();
+  showToast(`✓ ${name} added to team!`);
+}
+
+function saveTask(){
+  const title=document.getElementById('new-task-title').value.trim();
+  if(!title){showToast('Enter task title');return;}
+  const newTask={id:'T'+String(tasks.length+1).padStart(3,'0'),title,assignee:document.getElementById('new-task-assignee').value,deadline:document.getElementById('new-task-deadline').value,priority:document.getElementById('new-task-priority').value,status:'pending',desc:document.getElementById('new-task-desc').value,bricks:null};
+  tasks.unshift(newTask);
+  closeModal('modal-task');
+  renderTasks();
+  showToast(`✓ Task assigned to ${newTask.assignee}`);
+}
+
+function saveExpense(){
+  const desc=document.getElementById('new-exp-desc').value.trim();
+  const amount=parseInt(document.getElementById('new-exp-amount').value)||0;
+  if(!desc||!amount){showToast('Fill all fields');return;}
+  const cats={cement:'🧱',sand:'🪨',labor:'👷',machine:'⚙️',misc:'📝'};
+  const cat=document.getElementById('new-exp-cat').value;
+  expenses.unshift({id:'X'+String(expenses.length+1).padStart(3,'0'),desc,amount,cat,to:document.getElementById('new-exp-to').value||'—',date:new Date().toISOString().split('T')[0],icon:cats[cat]||'📝'});
+  closeModal('modal-expense');
+  renderExpenses();
+  showToast(`✓ Expense of ₹${amount.toLocaleString('en-IN')} saved`);
+}
+
+function saveBill(){
+  const vendor=document.getElementById('bill-vendor').value;
+  const amount=parseInt(document.getElementById('bill-amount').value)||0;
+  const cat=document.getElementById('bill-cat').value.toLowerCase();
+  bills.unshift({id:'B'+String(bills.length+1).padStart(3,'0'),vendor,amount,cat,date:new Date().toISOString().split('T')[0],items:'Auto-scanned from uploaded photo',gst:'18%',img:'📷',extracted:true});
+  closeModal('modal-bill');
+  renderBills();
+  showToast('✓ Bill saved to records!');
+}
+
+function saveInventory(){
+  const material=document.getElementById('new-inv-material').value;
+  const qty=parseFloat(document.getElementById('new-inv-qty').value)||0;
+  const item=inventory.find(i=>i.name.toLowerCase().includes(material.toLowerCase().split(' ')[0]));
+  if(item&&qty){item.stock+=qty;}
+  closeModal('modal-inventory');
+  renderInventory();
+  showToast(`✓ Stock updated: +${qty} ${material}`);
+}
+
+// ========================= BILL UPLOAD =========================
+function handleBillUpload(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  document.getElementById('bill-preview-icon').textContent='⏳';
+  document.getElementById('bill-upload-label').textContent='Scanning with AI...';
+  setTimeout(()=>{
+    document.getElementById('bill-preview-icon').textContent='✅';
+    document.getElementById('bill-upload-label').textContent='Scan complete!';
+    document.getElementById('ocr-result').style.display='block';
+    document.getElementById('ocr-text').textContent=`BILL / INVOICE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Vendor: Rajasthan Cement Co.
+Date:   ${FMT(new Date())}
+Bill No: RC-2026-${Math.floor(Math.random()*9000+1000)}
+
+ITEMS:
+Portland Cement   20 bags   @ ₹925   = ₹18,500
+Transport charges                     =  ₹1,500
+                             ─────────────────
+Subtotal                              ₹20,000
+GST (18%)                             ₹ 3,600
+                             ─────────────────
+TOTAL AMOUNT                          ₹23,600
+
+Payment: Cash / Cheque Pending
+Signature: ____________`;
+  },1800);
+}
+
+// ========================= TOAST =========================
+function showToast(msg){
+  let t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--surface);padding:12px 20px;border-radius:40px;font-size:14px;font-weight:500;z-index:999;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,0.2);opacity:0;transition:opacity 0.2s;max-width:90vw;text-align:center';document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  clearTimeout(t._to);t._to=setTimeout(()=>{t.style.opacity='0';},2800);
+}
+
+// ========================= UTILS =========================
+function formatDate(d){
+  if(!d)return'—';
+  const dt=new Date(d+'T00:00:00');
+  return dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+}
+
+// ========================= INIT =========================
+renderDashboardLog();
+renderProduction();
+renderAttendance();
+renderEmployees();
+renderExpenses();
+renderTasks();
+renderBills();
+renderInventory();
+</script>
+</div>
+</body>
+</html>
